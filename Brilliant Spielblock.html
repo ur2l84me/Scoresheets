@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brilliant Spielblock</title>
+<meta name="claude:search" content="Ein digitaler Spielblock für das Würfelspiel Brilliant von Ravensburger mit den vier Leveln. Tippe auf ein Feld des farbigen Edelstein-Rasters und trage eine Zahl ein, ungültige Zahlen werden gesperrt, die Punkte der Bereiche werden automatisch berechnet. Der Spielstand bleibt im Browser gespeichert. Roll and write, Edelsteine, Würfelspiel-Scorepad.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ece8f3;--card:#fff;--ink:#241f35;--mut:#7c7690;--line:#d9d3e6;--acc:#6f45c8;
+  --R:#e9645b;--G:#6cbd78;--B:#55a9e4;--P:#a07ad8;--Y:#f6c944;--N:#c9cdd3;--O:#d98a2b;--Q:#f2ac55;color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15131d;--card:#221f2e;--ink:#f2effa;--mut:#9892ad;--line:#38334a;--acc:#a98aef;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15131d;--card:#221f2e;--ink:#f2effa;--mut:#9892ad;--line:#38334a;--acc:#a98aef;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{height:100%}
+body{height:100%;background:var(--bg);color:var(--ink);font-family:Fredoka,"Arial Rounded MT Bold",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+#app{position:fixed;left:0;top:0;transform-origin:0 0;padding:8px 8px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 2px}
+h1{font-size:1.5rem;font-weight:700;color:var(--acc);white-space:nowrap}
+.ghost{font-weight:600;padding:5px 10px;border:2px solid var(--line);border-radius:10px;font-size:.95rem}
+#main{display:flex;flex-direction:column;gap:8px}
+#app.wide #main{flex-direction:row;align-items:flex-start}
+#app.wide #left{flex:1.3}#app.wide #side{flex:1}
+#side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.c{aspect-ratio:1;background:var(--k);color:#fff;font-weight:700;font-size:1.5rem;display:flex;align-items:center;justify-content:center;
+  clip-path:polygon(14% 0,86% 0,100% 14%,100% 86%,86% 100%,14% 100%,0 86%,0 14%);text-shadow:0 1px 2px rgb(0 0 0/.35)}
+.c.empty{background:color-mix(in srgb,var(--k) 55%,var(--card));color:transparent}
+.c.dim{opacity:.35}
+.c{position:relative}
+.c b{position:absolute;top:2px;right:7px;font-size:.6rem;font-weight:700;background:rgb(0 0 0/.38);color:#fff;border-radius:4px;padding:0 3px;line-height:1.3;text-shadow:none}
+.c.star::before{content:"✦";position:absolute;left:6px;bottom:1px;font-size:1rem;color:#fff;text-shadow:0 0 3px rgb(0 0 0/.55)}
+.c.ok{box-shadow:none;filter:brightness(1.12) saturate(1.2)}
+.c.ok.empty{background:var(--k);color:rgb(255 255 255/.7)}
+.c.ok.empty::after{content:"+";font-size:1.3rem}
+.dice{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dice b{font-size:.95rem;color:var(--mut);width:100%}
+.dice .row{display:flex;gap:4px;align-items:center}
+.dice .row span{width:16px;color:var(--mut);font-size:.8rem}
+.dice button{width:34px;height:34px;border-radius:9px;border:2px solid var(--line);font-weight:600}
+.dice button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{display:flex;align-items:center;gap:4px;background:var(--k);border-radius:9px;padding:3px 5px;color:#fff;font-weight:700;font-size:.9rem}
+.chip i{font-style:normal;min-width:24px;text-align:center;background:rgb(255 255 255/.92);color:#241f35;border-radius:6px;padding:0 4px;font-size:1.05rem;line-height:1.35}
+.chip u{text-decoration:none;background:rgb(0 0 0/.4);border-radius:4px;padding:0 4px;font-size:.7rem}
+.chip span{background:rgb(255 255 255/.55);color:var(--ink);border-radius:5px;min-width:16px;text-align:center;font-size:.8rem}
+.chip span.on{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.chip.done{box-shadow:0 0 0 3px var(--ink)}
+.hint{color:var(--mut);font-size:.72rem;line-height:1.3;margin-top:6px}
+#tot{display:flex;justify-content:space-between;align-items:center;background:var(--acc);color:#fff;border-radius:14px;padding:6px 14px;font-weight:700;font-size:1.1rem}
+#tot b{font-size:1.8rem}
+#msg{min-height:1.2em;font-size:.9rem;font-weight:600;color:var(--acc);text-align:center}
+.tgl{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;font-weight:600}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgb(0 0 0/.5);padding:16px}
+.ov.show{display:flex}
+.sheet{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:380px;text-align:center}
+.sheet p{font-size:1.15rem;font-weight:600;margin-bottom:10px}
+.sheet h3{font-size:.9rem;font-weight:600;color:var(--mut);margin:6px 0}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1}
+.seg button,.acts button{font-weight:600;font-size:1.1rem;padding:10px 0;border-radius:10px;border:2px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:6px}.acts button{flex:1}.acts .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.nums{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.nums button{padding:12px 0;border:2px solid var(--line);border-radius:10px;font-weight:700;font-size:1.2rem}
+#app.nolet .c b,#app.nolet .chip u{display:none}
+#lt{margin-top:6px;font-size:.8rem;padding:3px 8px}
+#win{z-index:40}
+#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.win h2{font-size:2.6rem;color:#e91e8c;margin-bottom:6px}
+.win p{font-size:1.2rem}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1 id="ttl">Brilliant</h1><button class="ghost" id="new">Neues Spiel</button></header>
+  <div id="main">
+    <div id="left" class="card"><div id="grid"></div></div>
+    <div id="side">
+      <div class="card dice" id="dice"></div>
+      <div class="card"><div class="chips" id="chips"></div><p class="hint">Tippe auf die Punkte eines Bereichs, wenn andere ihn schneller geschafft haben (1. / 2. / später).</p><button class="ghost" id="lt"></button></div>
+      <div id="msg"></div>
+      <div id="tot"><span id="goal"></span><b id="pts">0</b></div>
+    </div>
+  </div>
+</div>
+<canvas id="cf"></canvas>
+<div class="ov" id="win"><div class="sheet win"><h2>🎉 Gewonnen!</h2><p id="wt"></p><div class="acts"><button class="pri" id="wc">Weiter</button></div></div></div>
+<div class="ov" id="pick"><div class="sheet"><p id="pt"></p><div class="nums" id="pn"></div><div class="acts"><button id="pc">Abbrechen</button></div></div></div>
+<div class="ov" id="dlg"><div class="sheet"><p>Neues Spiel starten? Alle Einträge werden gelöscht.</p><div class="acts"><button id="no">Weiterspielen</button><button class="pri" id="yes">Neues Spiel</button></div></div></div>
+<div class="ov" id="setup"><div class="sheet"><p>Neues Spiel</p>
+  <h3>Welches Level?</h3><div class="seg" id="sl"></div>
+  <h3>Wie viele Spieler?</h3><div class="seg" id="sp"></div>
+  <div class="acts"><button class="pri" id="go">Los geht’s</button></div></div></div>
+<script>
+const DICE=6, GOAL={2:26,3:24,4:22,5:20};
+const LV=[
+ {g:["YGBPPPY","GGBBPPG","GRRBPGG","GRPYGGG","GRPPRRB","RRPRRBB","YPPRRBY"],merge:"Y",joins:[],
+  pts:{B:[7,5,3],G:[4,3,2],R:[6,4,2],P:[6,4,2],Y:[8,6,4]}},
+ {g:["PPPNGGG","PYBBBYG","PRRBBRG","RRRYRRR","GRBBRRP","GYBBBYP","GGGNPPP"],merge:"YN",joins:[],
+  pts:{B:[7,5,3],G:[4,3,2],R:[6,4,2],P:[6,4,2],Y:[6,4,2],N:[3,2,1]}},
+ {g:["YYPNPYY","NYPPPYN","RRRPRRR","RRRNRRR","GBBBBBG","GGGGGGG","PPPNPPP"],merge:"YN",joins:[[[6,2],[6,4]]],
+  pts:{P:[7,5,3],R:[6,4,2],B:[7,5,3],G:[6,5,4],Y:[7,5,3],N:[8,6,4]}},
+ {g:["QQQQQQQ","YRBGBRY","RRPPPRR","YGBPBGY","RRPPPRR","YRBGBRY","OOOOOOO"],merge:"YGB",joins:[[[2,0],[4,0]],[[2,6],[4,6]]],
+  pts:{O:[6,4,3],Q:[6,4,3],R:[6,4,2],G:[3,2,1],B:[8,6,4],P:[7,5,3],Y:[8,6,4]}}];
+const SYM={R:"≠",Y:"≠",B:"=",N:"=",G:"?",P:"XO",O:"1–3",Q:"4–6"};
+const KEY="brilliant-v1";
+// recommended start cells (the sparkles on the original sheet), [row,col] per level
+const STARS=[[[3,1],[5,2],[0,2],[6,4],[3,4],[1,5]],[[2,0],[5,1],[3,2],[0,4],[6,4],[4,5]],[[4,1],[6,2],[1,2],[3,3],[1,5],[4,6]],[[3,0],[6,1],[2,2],[0,4],[5,4],[2,5]]];
+function confetti(){const c=document.getElementById("cf"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#ff4fa3","#ff77b7","#ff2d8f","#ffb3d9","#e91e8c","#ffd1e8"];
+  const P=Array.from({length:170},()=>({x:Math.random()*c.width,y:-Math.random()*c.height*.6,w:6+Math.random()*7,h:10+Math.random()*10,vx:-1.5+Math.random()*3,vy:2+Math.random()*4,a:Math.random()*6,va:-.2+Math.random()*.4,c:cols[Math.floor(Math.random()*cols.length)]}));
+  let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    if(++t<280)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+function showWin(t,g){document.getElementById("wt").textContent=`Ziel erreicht: ${t} von ${g} Punkten`;document.getElementById("win").classList.add("show");confetti()}
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+let REG=[],RID={};
+function build(){ // regions = same-color connected cells, plus joins and merged single-symbol colors
+  const L=LV[S.level],g=L.g,par={};const key=(r,c)=>r+","+c;
+  const find=k=>par[k]===k?k:(par[k]=find(par[k]));const uni=(a,b)=>{par[find(a)]=find(b)};
+  g.forEach((row,r)=>[...row].forEach((_,c)=>par[key(r,c)]=key(r,c)));
+  g.forEach((row,r)=>[...row].forEach((ch,c)=>{[[r+1,c],[r,c+1]].forEach(([a,b])=>{if(a<7&&b<7&&g[a][b]===ch)uni(key(r,c),key(a,b))})}));
+  L.joins.forEach(([a,b])=>uni(key(...a),key(...b)));
+  const first={};g.forEach((row,r)=>[...row].forEach((ch,c)=>{if(L.merge.includes(ch)){first[ch]=first[ch]||key(r,c);uni(key(r,c),first[ch])}}));
+  const m={};g.forEach((row,r)=>[...row].forEach((ch,c)=>{const k=find(key(r,c));(m[k]=m[k]||{ch,cells:[]}).cells.push([r,c])}));
+  REG=Object.values(m).map((x,i)=>({...x,id:i,pts:L.pts[x.ch]}));RID={};REG.forEach(x=>x.cells.forEach(([r,c])=>RID[r+","+c]=x));
+}
+const val=(r,c)=>S.cells[r+","+c];
+const vals=(reg,skip)=>reg.cells.filter(([r,c])=>r+","+c!==skip).map(([r,c])=>val(r,c)).filter(v=>v!=null);
+function valid(r,c,n){const reg=RID[r+","+c],v=vals(reg,r+","+c),ch=reg.ch;
+  if(ch==="R"||ch==="Y")return!v.includes(n);
+  if(ch==="B"||ch==="N")return!v.length||v[0]===n;
+  if(ch==="P")return new Set([...v,n]).size<=2;
+  if(ch==="O")return n<=3;if(ch==="Q")return n>=4;return true}
+const nb=(r,c)=>[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&a<7&&b>=0&&b<7);
+const startPhase=()=>S.start.length<6;
+function cands(r,c){ // start phase: numbers 1-6 once each, one per region; later: region rules + adjacency to the other die
+  const all=Array.from({length:DICE},(_,i)=>i+1).filter(n=>valid(r,c,n));
+  if(startPhase()){const used=S.start.map(k=>S.cells[k]);if(S.start.some(k=>RID[k]===RID[r+","+c]))return[];return all.filter(n=>!used.includes(n))}
+  if(!S.dice||!S.dice[0]||!S.dice[1])return all;
+  const [a,b]=S.dice,out=new Set();
+  [[a,b],[b,a]].forEach(([x,y])=>{if(valid(r,c,x)&&nb(r,c).some(([p,q])=>val(p,q)===y))out.add(x)});
+  return [...out]}
+const pickEl=$("pick");
+function place(r,c,n){const k=r+","+c,st=startPhase();S.cells[k]=n;if(st)S.start.push(k);else S.dice=null;save();render()}
+function tapCell(r,c){
+  const k=r+","+c;$("msg").textContent="";
+  if(val(r,c)!=null){delete S.cells[k];S.start=S.start.filter(x=>x!==k);save();render();return}
+  const cs=cands(r,c);
+  if(!cs.length){$("msg").textContent=startPhase()?"Startzahl hier nicht möglich: je Bereich nur eine, Zahlen 1–6 je einmal.":S.dice&&S.dice[0]&&S.dice[1]?"Hier geht diese Würfelkombination nicht.":"Hier passt keine Zahl.";return}
+  if(cs.length===1&&!startPhase()&&S.dice&&S.dice[0]&&S.dice[1]){place(r,c,cs[0]);return}
+  $("pt").textContent="Welche Zahl?";const pn=$("pn");pn.innerHTML="";
+  cs.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{pickEl.classList.remove("show");place(r,c,n)};pn.appendChild(b)});
+  pickEl.classList.add("show")}
+$("pc").onclick=()=>pickEl.classList.remove("show");
+$("wc").onclick=()=>$("win").classList.remove("show");
+let LETTERS=true;try{LETTERS=localStorage.getItem("brilliant-letters")!=="0"}catch(e){}
+const applyLet=()=>{$("app").classList.toggle("nolet",!LETTERS);$("lt").textContent=LETTERS?"Buchstaben ausblenden":"Buchstaben einblenden"};
+$("lt").onclick=()=>{LETTERS=!LETTERS;try{localStorage.setItem("brilliant-letters",LETTERS?"1":"0")}catch(e){}applyLet();fit()};
+function render(){
+  applyLet();$("ttl").textContent="Brilliant · Level "+(S.level+1);
+  const g=$("grid");g.innerHTML="";const dice=startPhase()||(S.dice&&S.dice[0]&&S.dice[1]);
+  LV[S.level].g.forEach((row,r)=>[...row].forEach((ch,c)=>{
+    const v=val(r,c),b=document.createElement("button");b.className="c"+(v==null?" empty":"")+(startPhase()&&STARS[S.level].some(([a,d])=>a===r&&d===c)?" star":"");b.style.setProperty("--k",`var(--${ch})`);b.textContent=v==null?"":v;
+    b.insertAdjacentHTML("beforeend",`<b>${String.fromCharCode(65+RID[r+","+c].id)}</b>`);
+    if(dice&&v==null){cands(r,c).length?b.classList.add("ok"):b.classList.add("dim")}
+    b.onclick=()=>tapCell(r,c);g.appendChild(b)}));
+  const d=$("dice");d.style.display=startPhase()?"none":"";d.innerHTML="<b>Gewürfelt (prüft das Nebeneinander)</b>";
+  [0,1].forEach(i=>{const row=document.createElement("div");row.className="row";row.innerHTML=`<span>${i?"W2":"W1"}</span>`;
+    for(let n=1;n<=DICE;n++){const b=document.createElement("button");b.textContent=n;if(S.dice&&S.dice[i]===n)b.classList.add("on");
+      b.onclick=()=>{S.dice=S.dice||[0,0];S.dice[i]=S.dice[i]===n?0:n;save();render()};row.appendChild(b)}d.appendChild(row)});
+  const ch=$("chips");ch.innerHTML="";let total=0;
+  REG.forEach(x=>{const done=x.cells.every(([r,c])=>val(r,c)!=null),rk=S.rank[x.id]||0;if(done)total+=x.pts[rk];
+    const e=document.createElement("button");e.className="chip"+(done?" done":"");e.style.setProperty("--k",`var(--${x.ch})`);
+    e.innerHTML=`<u>${String.fromCharCode(65+x.id)}</u><i>${SYM[x.ch]}</i>`+x.pts.map((p,i)=>`<span class="${i===rk?"on":""}">${p}</span>`).join("");
+    e.onclick=()=>{S.rank[x.id]=(rk+1)%3;save();render()};ch.appendChild(e)});
+  const goal=GOAL[S.players];$("goal").textContent=`Punkte (Spielende ab ${goal})`;$("pts").textContent=total;
+  $("msg").textContent=startPhase()?`Startzahlen: noch ${6-S.start.length} setzen (1–6 je einmal, je Bereich eine)`:total>=goal?`Ziel erreicht: ${total} von ${goal} Punkten, Spielende!`:"";
+  if(!startPhase()&&total>=goal){if(!S.won){S.won=true;save();showWin(total,goal)}}else if(S.won){S.won=false;save()}
+  fit()}
+/* Setup */
+const cfg={level:0,players:2};
+function paint(){document.querySelectorAll("#sl button").forEach(b=>b.classList.toggle("on",+b.dataset.l===cfg.level));
+  document.querySelectorAll("#sp button").forEach(b=>b.classList.toggle("on",+b.dataset.p===cfg.players))}
+for(let i=0;i<4;i++){const b=document.createElement("button");b.textContent=i+1;b.dataset.l=i;$("sl").appendChild(b)}
+for(let p=2;p<=5;p++){const b=document.createElement("button");b.textContent=p;b.dataset.p=p;$("sp").appendChild(b)}
+$("sl").onclick=e=>{if(e.target.dataset.l!=null){cfg.level=+e.target.dataset.l;paint()}};
+$("sp").onclick=e=>{if(e.target.dataset.p){cfg.players=+e.target.dataset.p;paint()}};
+function showSetup(){if(S){cfg.level=S.level;cfg.players=S.players}paint();$("setup").classList.add("show")}
+$("go").onclick=()=>{S={level:cfg.level,players:cfg.players,cells:{},rank:{},dice:null,start:[]};save();build();$("setup").classList.remove("show");render()};
+$("new").onclick=()=>$("dlg").classList.add("show");
+$("no").onclick=()=>$("dlg").classList.remove("show");
+$("yes").onclick=()=>{$("dlg").classList.remove("show");showSetup()};
+function fit(){const a=$("app"),vw=innerWidth,vh=innerHeight,wide=vw>vh,W=wide?820:390;
+  a.classList.toggle("wide",wide);a.style.width=W+"px";a.style.transform="none";
+  const h=a.offsetHeight,s=Math.min(vw/W,vh/h);a.style.transform=`translate(${(vw-W*s)/2}px,${(vh-h*s)/2}px) scale(${s})`}
+addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,150));
+if(S&&LV[S.level]){if(!S.start)S.start=Object.keys(S.cells).slice(0,6);build();render()}else{S=null;showSetup()}
+</script>
+</body>
+</html>

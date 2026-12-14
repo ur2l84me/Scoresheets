@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qwixx Longo Scoresheet</title>
+<meta name="claude:search" content="A digital Qwixx Longo score sheet for one player on a phone. Tap numbers in the red, yellow, green and blue rows to cross them off, mark failed rolls, and see the score add up live. Two lucky numbers in orange stars are drawn for each new game. Progress is saved in the browser until you start a new game. Dice game scorepad, roll-and-write tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfaf6;--ink:#1d1f24;--muted:#8a8d94;--line:#d9d6cc;
+  --red:#d7263d;--yellow:#e8b100;--green:#1f9d55;--blue:#1f6fd1;
+  --cell:#ffffff;--x:#1d1f24;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#17181b;--ink:#f1efe8;--muted:#8f929a;--line:#34363c;--cell:#232428;--x:#f1efe8;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#17181b;--ink:#f1efe8;--muted:#8f929a;--line:#34363c;--cell:#232428;--x:#f1efe8;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;background:var(--paper);color:var(--ink);font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  display:flex;flex-direction:column;gap:6px;padding:8px 6px;-webkit-tap-highlight-color:transparent;user-select:none;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+h1{font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+.lucky{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--muted)}
+.lucky b{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;margin-left:4px;font-size:1.25rem;color:#3a2600;background:#f59e0b;
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ghost{font-size:1.05rem;font-weight:700;padding:6px 10px;border:2px solid var(--line);border-radius:10px}
+#sheet{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
+.row{flex:1;display:grid;grid-template-columns:repeat(16,1fr);gap:2px;padding:4px;border-radius:10px;background:var(--c);min-height:0}
+.cell{position:relative;background:var(--cell);border-radius:5px;font-size:clamp(.85rem,4vw,1.35rem);font-weight:700;
+  color:var(--c);display:flex;align-items:center;justify-content:center;min-width:0}
+.cell.end{box-shadow:inset 0 0 0 2px var(--c)}
+.cell.lock{border-radius:50%;font-size:clamp(.8rem,3.6vw,1.1rem)}
+.cell.dead{opacity:.35}
+.cell.x::after,.fail.x::after{content:"";position:absolute;inset:12%;
+  background:linear-gradient(45deg,transparent 44%,var(--x) 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--x) 44% 56%,transparent 56%)}
+.cell.x{opacity:1}
+.cell.x.shut{opacity:.45}
+footer{display:flex;flex-direction:column;gap:6px}
+.fails{display:flex;align-items:center;gap:6px;padding:0 4px}
+.fails span{font-size:1.1rem;font-weight:700;color:var(--muted);margin-right:auto}
+.fail{position:relative;width:38px;height:38px;border:2px solid var(--line);border-radius:7px;background:var(--cell)}
+.score{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:4px;align-items:center;text-align:center;font-weight:800;font-size:1.35rem}
+.score div{border-radius:8px;padding:4px 0;border:2px solid var(--line)}
+.score small{display:block;font-size:.7rem;font-weight:500;color:var(--muted)}
+#total{padding:4px 12px;background:var(--ink);color:var(--paper);border-color:var(--ink);font-size:1.6rem}
+#over{display:none;text-align:center;font-weight:800;font-size:1.2rem;padding:6px;border-radius:8px;background:var(--ink);color:var(--paper)}
+#over.show{display:block}
+#dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgb(0 0 0/.45);padding:24px}
+#dlg.show{display:flex}
+#dlg div{background:var(--paper);border-radius:14px;padding:20px;max-width:320px;width:100%;text-align:center}
+#dlg p{font-size:1.3rem;font-weight:700;margin-bottom:16px}
+#dlg button{font-size:1.1rem;font-weight:700;padding:10px 16px;border-radius:10px;margin:0 4px}
+#yes{background:var(--red);color:#fff}
+#no{border:2px solid var(--line)}
+button:focus-visible,.cell:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1>Qwixx Longo</h1><div class="lucky"><span>Lucky</span><span id="lucky"></span></div><button class="ghost" id="new">New game</button></header>
+<main id="sheet"></main>
+<footer>
+  <div id="over"></div>
+  <div class="fails"><span>Failed rolls (−5 each)</span><button class="fail"></button><button class="fail"></button><button class="fail"></button><button class="fail"></button></div>
+  <div class="score" id="score"></div>
+</footer>
+<div id="dlg" role="dialog" aria-modal="true"><div><p>Start a new game? All crosses will be cleared.</p><button id="no">Keep playing</button><button id="yes">Start new game</button></div></div>
+<script>
+const ROWS=[["red",1],["yellow",1],["green",0],["blue",0]];
+const nums=up=>{const a=[];for(let n=2;n<=16;n++)a.push(n);return up?a:a.reverse()};
+const KEY="qwixx-longo-v1";
+// Lucky pairs: combined chance of 11/64 on 2d8, like the rulebook examples 5+8 and 6+11
+const LUCKY=[[4,9],[9,14],[5,8],[5,10],[8,13],[10,13],[6,7],[6,11],[7,12],[11,12]];
+const pick=()=>LUCKY[Math.floor(Math.random()*LUCKY.length)];
+const noClose=()=>({red:false,yellow:false,green:false,blue:false});
+const fresh=()=>({rows:{red:[],yellow:[],green:[],blue:[]},fails:0,lucky:pick(),closed:noClose()});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S.lucky){S.lucky=pick();save()}
+if(!S.closed){S.closed=noClose();save()}
+const mine=c=>S.rows[c].includes(15);
+const locked=c=>mine(c)||S.closed[c]; // closed by me or by another player
+const lockedCount=()=>ROWS.filter(([c])=>locked(c)).length;
+const over=()=>S.fails>=4||lockedCount()>=2;
+const pts=n=>n*(n+1)/2;
+
+function tap(c,i){
+  const r=S.rows[c],last=r.length?r[r.length-1]:-1;
+  if(i===15&&!mine(c)){ // lock tapped: another player closed this row (tap again to undo)
+    S.closed[c]=!S.closed[c];
+  }else if(i===last||(i===15&&mine(c))){ // undo last cross in this row
+    if(mine(c)){r.pop();r.pop()}else r.pop();
+  }else{
+    if(over()||locked(c)||i<=last)return;
+    if(i>=13&&r.length<6)return;
+    r.push(i);if(i>=13)r.push(15);
+  }
+  save();render();
+}
+
+function render(){
+  const sheet=document.getElementById("sheet");sheet.innerHTML="";
+  ROWS.forEach(([c,up])=>{
+    const row=document.createElement("div");row.className="row";row.style.setProperty("--c",`var(--${c})`);
+    const r=S.rows[c],last=r.length?r[r.length-1]:-1,lk=locked(c);
+    nums(up).concat(["🔒"]).forEach((n,i)=>{
+      const b=document.createElement("button");b.textContent=n;b.className="cell";
+      if(i>=13&&i<15)b.classList.add("end");
+      if(i===15)b.classList.add("lock");
+      if(r.includes(i))b.classList.add("x");
+      else if(i===15&&S.closed[c])b.classList.add("x","shut");
+      else if(i<15&&(lk||i<last||(i>=13&&r.length<6)))b.classList.add("dead");
+      b.onclick=()=>tap(c,i);row.appendChild(b);
+    });
+    sheet.appendChild(row);
+  });
+  document.querySelectorAll(".fail").forEach((b,i)=>{b.classList.toggle("x",i<S.fails);
+    b.onclick=()=>{S.fails=i<S.fails?i:Math.min(4,S.fails+1);save();render()}});
+  const sc=ROWS.map(([c])=>pts(S.rows[c].length));
+  const total=sc.reduce((a,b)=>a+b,0)-5*S.fails;
+  document.getElementById("score").innerHTML=ROWS.map(([c],k)=>`<div style="color:var(--${c})">${sc[k]}</div>`).join("")+
+    `<div><small>fails</small>−${5*S.fails}</div><div id="total">${total}</div>`;
+  document.getElementById("lucky").innerHTML=S.lucky.map(n=>`<b>${n}</b>`).join("");
+  const o=document.getElementById("over");o.classList.toggle("show",over());
+  o.textContent=over()?`Game over — ${total} points`:"";
+}
+
+const dlg=document.getElementById("dlg");
+document.getElementById("new").onclick=()=>dlg.classList.add("show");
+document.getElementById("no").onclick=()=>dlg.classList.remove("show");
+document.getElementById("yes").onclick=()=>{S=fresh();save();dlg.classList.remove("show");render()};
+render();
+</script>
+</body>
+</html>

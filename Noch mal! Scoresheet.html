@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noch mal! Scoresheet</title>
+<meta name="claude:search" content="A digital Noch mal! score sheet for one player on a phone. Tap colored boxes on the 15 by 7 grid to cross them off, mark used jokers, note columns or colors other players finished first, and watch the score add up live. Progress is saved in the browser until you start a new game. Roll-and-write dice game scorepad.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e7e1;--board:#2c2d30;--chip:#dcdcd8;--ink:#1d1f24;--txt:#f4f3ef;--mut:#9a9ca3;
+  --G:#7cc352;--Y:#f5d84a;--B:#5cb3e8;--P:#ec5f93;--O:#f59a4a;color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121315;--board:#2a2b2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121315;--board:#2a2b2e;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{height:100%}
+body{height:100%;background:var(--bg);font-family:Fredoka,"Arial Rounded MT Bold",Arial,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;overflow:hidden}
+/* The whole sheet is laid out at a fixed design width and scaled to fit the screen */
+#app{position:fixed;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;gap:6px;padding:8px 6px}
+#main{display:flex;flex-direction:column;gap:6px}
+#app.wide #main{flex-direction:row;align-items:flex-start}
+#app.wide #board{flex:1.9}
+#side{display:flex;flex-direction:column;gap:6px;min-width:0}
+#app.wide #side{flex:1}
+.panel{background:var(--board);border-radius:14px;padding:8px 6px;display:flex;flex-direction:column;gap:6px;color:var(--txt)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+header{display:flex;justify-content:space-between;align-items:center;padding:0 4px;color:var(--ink)}
+@media (prefers-color-scheme:dark){header{color:var(--txt)}}
+h1{font-size:1.5rem;font-weight:700}
+.ghost{font-size:1rem;font-weight:600;padding:6px 10px;border:2px solid var(--mut);border-radius:10px}
+#board{min-width:0}
+.g{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:2px}
+.lt,.pt{background:var(--chip);color:var(--ink);border-radius:4px;text-align:center;font-weight:700;font-size:.85rem;line-height:1.6}
+.lt.h,.pt.h{color:#d22}
+.c{min-width:0;aspect-ratio:1;border-radius:4px;background:var(--k);position:relative;display:flex;align-items:center;justify-content:center;font-size:.95rem;color:rgb(255 255 255/.85)}
+.c.hcol{outline:2px solid #fff;outline-offset:-1px}
+.c.far{filter:saturate(.55) brightness(.75)}
+.c.reach::before{content:"";position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:rgb(0 0 0/.55);box-shadow:0 0 0 1.5px rgb(255 255 255/.8)}
+.c.grp{border:var(--bw,1.5px) solid transparent}
+#app{--bw:1.2px}#app.wide{--bw:3px}
+.c.bt{border-top-color:#fff}.c.bb{border-bottom-color:#fff}.c.bl{border-left-color:#fff}.c.br{border-right-color:#fff}
+.c s{position:absolute;top:1px;left:2px;text-decoration:none;font-size:.5rem;font-weight:700;background:rgb(0 0 0/.5);color:#fff;border-radius:3px;padding:0 2px;line-height:1.3}
+.vw{display:flex;gap:4px}
+.vw button{flex:1;padding:4px 0;border:2px solid var(--mut);border-radius:8px;font-weight:600;font-size:.8rem}
+.vw button.on{background:var(--txt);color:var(--board);border-color:var(--txt)}
+.c.x::after,.j.x::after{content:"";position:absolute;inset:10%;
+  background:linear-gradient(45deg,transparent 42%,var(--ink) 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,var(--ink) 42% 58%,transparent 58%)}
+.pt{position:relative}
+.pt.off{color:var(--mut);text-decoration:line-through;text-decoration-thickness:2px}
+.pt.got{background:#fff;box-shadow:inset 0 0 0 2px var(--G)}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cb{display:flex;gap:2px;background:var(--k);border-radius:6px;padding:2px}
+.cb span{width:22px;text-align:center;font-weight:700;color:var(--ink);background:rgb(255 255 255/.55);border-radius:4px;font-size:.95rem}
+.cb span.off{opacity:.35;text-decoration:line-through}
+.cb span.got{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
+.jk{display:flex;gap:4px;align-items:center}
+.jk small{color:var(--mut);font-size:.8rem;margin-right:2px}
+.j{position:relative;width:28px;height:28px;border-radius:50%;background:var(--chip);color:var(--ink);font-weight:700;font-size:1.05rem}
+.hint{color:var(--mut);font-size:.75rem;line-height:1.3}
+#score{display:grid;grid-template-columns:repeat(4,1fr) 1.3fr;gap:4px;text-align:center;font-weight:700;font-size:1.25rem;color:var(--ink)}
+#score div{background:var(--chip);border-radius:8px;padding:2px 0}
+#score small{display:block;font-size:.65rem;font-weight:500;color:#555}
+#score .tot{background:var(--ink);color:#fff;font-size:1.5rem}
+@media (prefers-color-scheme:dark){#score .tot{background:#fff;color:var(--ink)}}
+#over{display:none;text-align:center;font-weight:700;padding:6px;border-radius:8px;background:var(--G);color:var(--ink)}
+#over.show{display:block}
+#dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgb(0 0 0/.5);padding:24px}
+#dlg.show{display:flex}
+#dlg div{background:#fff;color:var(--ink);border-radius:14px;padding:20px;max-width:320px;width:100%;text-align:center}
+#dlg p{font-size:1.15rem;font-weight:600;margin-bottom:16px}
+#dlg button{font-weight:600;padding:10px 14px;border-radius:10px;margin:0 3px}
+#yes{background:var(--P);color:#fff}#no{border:2px solid #ccc}
+#pick{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgb(0 0 0/.5);padding:24px}
+#pick.show{display:flex}
+#pick div{background:#fff;color:var(--ink);border-radius:14px;padding:20px;max-width:320px;width:100%;text-align:center}
+#pick p{font-size:1.15rem;font-weight:600;margin-bottom:16px}
+#pick button{font-weight:600;font-size:1.1rem;padding:12px 18px;border-radius:10px;margin:4px}
+#win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgb(0 0 0/.5);padding:16px;z-index:40}
+#win.show{display:flex}
+#win div{background:#fff;color:#1d1f24;border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center}
+#win h2{font-size:2.4rem;color:#e91e8c;margin-bottom:6px}
+#win p{font-size:1.15rem;margin-bottom:12px}
+#win button{font-weight:600;padding:10px 24px;border-radius:10px;background:#e91e8c;color:#fff}
+#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+button:focus-visible{outline:3px solid var(--B);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>Noch mal!</h1><button class="ghost" id="new">New game</button></header>
+<div id="main">
+<main id="board" class="panel">
+  <div class="g" id="letters"></div>
+  <div class="g" id="grid"></div>
+  <div class="g" id="hi"></div>
+  <div class="g" id="lo"></div>
+</main>
+<aside id="side">
+  <div class="panel">
+    <div class="row2" id="colors"></div>
+    <div class="jk" id="jokers"><small>Jokers (+1 each unused)</small></div>
+    <p class="hint">Tap a column’s or color’s top number if another player completed it first.</p>
+  </div>
+  <div class="panel" id="vwp"><small class="hint">Ansicht der Felder</small><div class="vw" id="vw"><button data-v="2">Normal</button><button data-v="1">Umrandung + Hervorhebung</button></div><p class="hint" id="vwh"></p></div>
+<div id="over"></div>
+  <div id="score"></div>
+</aside>
+</div>
+</div>
+<div id="dlg" role="dialog" aria-modal="true"><div><p>Start a new game? All crosses will be cleared.</p><button id="no">Keep playing</button><button id="yes">Start new game</button></div></div>
+<canvas id="cf"></canvas>
+<div id="win"><div><h2>🎉 Geschafft!</h2><p id="wt"></p><button id="wc">Weiter</button></div></div>
+<div id="pick" role="dialog" aria-modal="true"><div><p>Which sheet are you playing?</p><button data-k="original" style="background:#2c2d30;color:#fff">Original</button><button data-k="blau" style="background:#3fa3d8;color:#fff">Blue</button><button data-k="gelb" style="background:#efab2a;color:#1d1f24">Yellow</button></div></div>
+<script>
+const L="ABCDEFGHIJKLMNO";
+const SHEETS={
+  original:{name:"Original",board:"#2c2d30",
+    map:["GGGYYYYGBBBOYYY","OGYGYYOOPBBOOGG","BGPGGGGPPPYYOGG","BPPGOOBBGGYYOPB","POOOOPBBOOOPPPP","PBBPPPPYYOPBBBO","YYBBBBPYYYGGGOO"],
+    stars:["0,7","0,11","1,2","1,4","1,9","2,0","2,6","3,5","3,13","5,1","5,3","5,8","5,10","5,14","6,12"]},
+  blau:{name:"Blue",board:"#111111",
+    map:["PPGGYYYGGPPPPOO","OPPBBGYGGPGYPOO","BOOBGGGPOGGGGGY","BBOOOGPPOOOOBBY","GBBPPPBBBBOBYYG","GGYYPBBYYYBBOYB","YYYYPOOOPYYBOPP"],
+    stars:["0,6","1,0","1,3","1,5","1,9","1,11","2,1","2,13","3,12","4,7","4,10","4,14","5,2","6,4","6,8"]},
+  gelb:{name:"Yellow",board:"#111111",
+    map:["PGGYYYYOPPGGGBY","PGPPPYYOPPGGBBB","BPPBBGGGGGPBOBP","OOOOBBBBGYYBPPP","YBBOOPPPBBBPPOO","YYBGGOOYYOBYYYO","GYYGGOOYOOOOYGG"],
+    stars:["0,3","0,14","2,1","2,5","2,10","2,12","2,13","3,7","3,9","4,11","5,2","5,6","6,0","6,4","6,8"]}
+};
+let MAP,STARS;
+const use=k=>{const s=SHEETS[k]||SHEETS.original;MAP=s.map;STARS=new Set(s.stars);
+  document.documentElement.style.setProperty("--board",s.board);document.querySelector("h1").textContent=`Noch mal! (${s.name})`};
+const HI=[5,3,3,3,2,2,2,1,2,2,2,3,3,3,5],LO=[3,2,2,2,1,1,1,0,1,1,1,2,2,2,3];
+const COLS="GYBPO",KEY="noch-mal-v1";
+const fresh=k=>({sheet:k,x:Array(105).fill(0),colTaken:Array(15).fill(0),colorTaken:{G:0,Y:0,B:0,P:0,O:0},jokers:0});
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(S&&!S.sheet)S.sheet="original";
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const view=()=>{try{return localStorage.getItem("noch-mal-view")==="1"?"1":"2"}catch(e){return"2"}};
+const VH={1:"Farbblöcke sind weiß umrandet, nicht erreichbare Felder werden abgedunkelt.",2:"Normales Spielfeld ohne Umrandung und ohne Hervorhebung."};
+function blocks(){const id=MAP.map(()=>Array(15).fill(-1)),size=[],first=[],cross=[];
+  MAP.forEach((row,r)=>[...row].forEach((k,c)=>{if(id[r][c]>=0)return;const n=size.length;size.push(0);cross.push(0);first.push(r+","+c);
+    const st=[[r,c]];id[r][c]=n;while(st.length){const[a,b]=st.pop();size[n]++;if(X(a,b))cross[n]++;
+      [[a+1,b],[a-1,b],[a,b+1],[a,b-1]].forEach(([p,q])=>{if(p>=0&&p<7&&q>=0&&q<15&&id[p][q]<0&&MAP[p][q]===k){id[p][q]=n;st.push([p,q])}})}}));
+  return{id,size,first,cross}}
+function confetti(){const c=document.getElementById("cf"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#ff4fa3","#ff77b7","#ff2d8f","#ffb3d9","#e91e8c","#ffd1e8"];
+  const P=Array.from({length:170},()=>({x:Math.random()*c.width,y:-Math.random()*c.height*.6,w:6+Math.random()*7,h:10+Math.random()*10,vx:-1.5+Math.random()*3,vy:2+Math.random()*4,a:Math.random()*6,va:-.2+Math.random()*.4,c:cols[Math.floor(Math.random()*cols.length)]}));
+  let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    if(++t<280)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+function showWin(t){document.getElementById("wt").textContent=`Zwei Farben komplett, das Spiel ist zu Ende. Deine Punkte: ${t}`;document.getElementById("win").classList.add("show");confetti()}
+document.getElementById("wc").onclick=()=>document.getElementById("win").classList.remove("show");
+document.querySelectorAll("#vw button").forEach(b=>b.onclick=()=>{try{localStorage.setItem("noch-mal-view",b.dataset.v)}catch(e){}render()});
+const X=(r,c)=>S.x[r*15+c];
+const colDone=c=>MAP.every((_,r)=>X(r,c));
+const colorDone=k=>MAP.every((row,r)=>[...row].every((v,c)=>v!==k||X(r,c)));
+const reach=(r,c)=>c===7||[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([a,b])=>a>=0&&a<7&&b>=0&&b<15&&X(a,b));
+const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+
+function render(){
+  const lt=document.getElementById("letters");lt.innerHTML="";
+  [...L].forEach((l,i)=>lt.appendChild(el("div","lt"+(i===7?" h":""),l)));
+  const g=document.getElementById("grid");g.innerHTML="";
+  const BL=blocks(),VIEW=view();
+  document.querySelectorAll("#vw button").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));document.getElementById("vwh").textContent=VH[VIEW];
+  MAP.forEach((row,r)=>[...row].forEach((k,c)=>{
+    const b=el("button","c",STARS.has(r+","+c)?"★":"");b.style.setProperty("--k",`var(--${k})`);
+    if(c===7)b.classList.add("hcol");
+    if(X(r,c))b.classList.add("x");
+    else if(VIEW==="1"&&!reach(r,c))b.classList.add("far");
+    
+    const bid=BL.id[r][c];
+    if(VIEW==="1"){const same=(a,d)=>a>=0&&a<7&&d>=0&&d<15&&BL.id[a][d]===bid;
+      b.classList.add("grp");if(!same(r-1,c))b.classList.add("bt");if(!same(r+1,c))b.classList.add("bb");if(!same(r,c-1))b.classList.add("bl");if(!same(r,c+1))b.classList.add("br")}
+    
+    b.onclick=()=>{const i=r*15+c;if(S.x[i])S.x[i]=0;else if(reach(r,c))S.x[i]=1;else return;save();render()};
+    g.appendChild(b);
+  }));
+  ["hi","lo"].forEach(id=>{const e=document.getElementById(id);e.innerHTML="";
+    (id==="hi"?HI:LO).forEach((v,c)=>{const p=el("button","pt"+(c===7?" h":""),v);const done=colDone(c);
+      if(id==="hi"&&S.colTaken[c])p.classList.add("off");
+      if(done&&((id==="hi")!==!!S.colTaken[c]))p.classList.add("got");
+      p.onclick=()=>{S.colTaken[c]=S.colTaken[c]?0:1;save();render()};e.appendChild(p)})});
+  const co=document.getElementById("colors");co.innerHTML="";
+  [...COLS].forEach(k=>{const d=el("button","cb");d.style.setProperty("--k",`var(--${k})`);
+    const a=el("span","",5),b=el("span","",3),done=colorDone(k),t=S.colorTaken[k];
+    if(t)a.classList.add("off");if(done)(t?b:a).classList.add("got");
+    d.append(a,b);d.onclick=()=>{S.colorTaken[k]=t?0:1;save();render()};co.appendChild(d)});
+  const jk=document.getElementById("jokers");jk.querySelectorAll(".j").forEach(n=>n.remove());
+  for(let i=0;i<8;i++){const j=el("button","j"+(i<S.jokers?" x":""),"!");
+    j.onclick=()=>{S.jokers=i<S.jokers?i:S.jokers+1;save();render()};jk.appendChild(j)}
+  let cols=0;for(let c=0;c<15;c++)if(colDone(c))cols+=S.colTaken[c]?LO[c]:HI[c];
+  let bonus=0,done2=0;for(const k of COLS)if(colorDone(k)){done2++;bonus+=S.colorTaken[k]?3:5}
+  const jok=8-S.jokers;let stars=0;STARS.forEach(s=>{const[r,c]=s.split(",").map(Number);if(!X(r,c))stars+=2});
+  const tot=bonus+cols+jok-stars;
+  document.getElementById("score").innerHTML=`<div><small>Bonus</small>${bonus}</div><div><small>A–O</small>${cols}</div><div><small>! (+1)</small>${jok}</div><div><small>★ (−2)</small>−${stars}</div><div class="tot"><small style="color:inherit;opacity:.7">Total</small>${tot}</div>`;
+  const o=document.getElementById("over");o.classList.toggle("show",done2>=2);if(done2>=2){if(!S.won){S.won=true;save();showWin(tot)}}else if(S.won){S.won=false;save()}o.textContent=done2>=2?`Two colors complete — game over, ${tot} points`:"";
+  fit();
+}
+// Scale the whole sheet so it always fits the screen (portrait: stacked, landscape: side by side)
+function fit(){
+  const app=document.getElementById("app"),vw=innerWidth,vh=innerHeight,wide=vw>vh,W=wide?820:400;
+  app.classList.toggle("wide",wide);app.style.width=W+"px";app.style.transform="none";
+  const h=app.offsetHeight,s=Math.min(vw/W,vh/h);
+  app.style.transform=`translate(${(vw-W*s)/2}px,${(vh-h*s)/2}px) scale(${s})`;
+}
+addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,150));
+const dlg=document.getElementById("dlg");
+document.getElementById("new").onclick=()=>dlg.classList.add("show");
+document.getElementById("no").onclick=()=>dlg.classList.remove("show");
+document.getElementById("yes").onclick=()=>{dlg.classList.remove("show");showPick()};
+const pick=document.getElementById("pick");
+function showPick(){pick.classList.add("show")}
+pick.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{S=fresh(b.dataset.k);use(S.sheet);save();pick.classList.remove("show");render()});
+if(S){use(S.sheet);render()}else showPick();
+</script>
+</body>
+</html>
