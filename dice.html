@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brettspiel Würfel-Studio (Noch mal!, Brillant, Qwixx & mehr)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* Spiel-Presets */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.6rem;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: #172554;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.18);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .preset-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* Freier Baukasten */
+    .builder-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1.4fr auto;
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    @media (max-width: 680px) {
+      .builder-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      border: none;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--card-hover);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      font-size: 1.15rem;
+      padding: 0.9rem;
+      margin-top: 0.5rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .custom-sides-wrapper {
+      margin-top: 0.75rem;
+      display: none;
+    }
+
+    .custom-sides-wrapper.visible {
+      display: block;
+    }
+
+    /* Würfel-Pool */
+    .pool-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .pool-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      min-height: 36px;
+    }
+
+    .pool-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    .pool-tag button {
+      width: auto;
+      padding: 0 0.25rem;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    .pool-tag button:hover {
+      color: var(--danger);
+    }
+
+    /* Ergebnisbereich */
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    .stats-badges {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-badge {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .stat-badge strong {
+      color: var(--success);
+      font-size: 1.25rem;
+      margin-left: 0.35rem;
+    }
+
+    .dice-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    /* Würfel-Karten (3D-Optik) */
+    .die-card {
+      border-radius: 14px;
+      width: 78px;
+      height: 78px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.25), 0 4px 10px rgba(0,0,0,0.35);
+      border: 2px solid rgba(255,255,255,0.15);
+      animation: rollPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      user-select: none;
+    }
+
+    .die-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .die-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 3px;
+      opacity: 0.9;
+    }
+
+    /* Würfel-Farben */
+    .die-white   { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
+    .die-red     { background: #dc2626; color: #ffffff; }
+    .die-yellow  { background: #eab308; color: #0f172a; }
+    .die-green   { background: #16a34a; color: #ffffff; }
+    .die-blue    { background: #2563eb; color: #ffffff; }
+    .die-orange  { background: #ea580c; color: #ffffff; }
+    .die-purple  { background: #9333ea; color: #ffffff; }
+    .die-pink    { background: #db2777; color: #ffffff; }
+    .die-joker   { 
+      background: linear-gradient(135deg, #ec4899, #eab308, #22c55e, #3b82f6); 
+      color: #ffffff; 
+      text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+      border-color: #ffffff;
+    }
+
+    @keyframes rollPop {
+      0% { transform: scale(0.75) rotate(-8deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* Verlauf */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 190px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background: var(--bg);
+      padding: 0.55rem 0.8rem;
+      border-radius: 6px;
+      color: var(--muted);
+    }
+
+    .history-item strong {
+      color: var(--text);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎲 Brettspiel Würfel-Studio</h1>
+      <p>Spiele-Presets für <strong>Noch mal!</strong>, <strong>Brillant</strong> &amp; <strong>Qwixx</strong> oder eigene Zahlen- und Farbwürfel.</p>
+    </header>
+
+    <!-- Spiel-Presets -->
+    <section class="panel">
+      <div class="section-title">1. Spiel-Preset wählen</div>
+      <div class="presets-grid" id="presetsGrid">
+        <button type="button" class="preset-btn" data-preset="nochmal">
+          <span>🎨 Noch mal!</span>
+          <span class="preset-sub">3× Farbe + 3× Zahl (inkl. Joker)</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="brillant">
+          <span>💎 Brillant</span>
+          <span class="preset-sub">2× Zahlenwürfel W6 (1–6)</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="qwixx">
+          <span>✖️ Qwixx</span>
+          <span class="preset-sub">2× Weiß (W6) + 4× Farbe (W6)</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="qwixx_longo">
+          <span>✖️ Qwixx Longo</span>
+          <span class="preset-sub">2× Weiß (W8) + 4× Farbe (W8)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Konfiguration & Pool -->
+    <section class="panel">
+      <div class="section-title">2. Würfel-Set anpassen (Optional)</div>
+      <div class="builder-grid">
+        <div>
+          <label for="diceCount">Anzahl</label>
+          <input type="number" id="diceCount" value="1" min="1" max="30" />
+        </div>
+        <div>
+          <label for="diceType">Würfelart</label>
+          <select id="diceType">
+            <option value="w6">Zahlenwürfel W6 (1–6)</option>
+            <option value="w8">Zahlenwürfel W8 (1–8)</option>
+            <option value="w4">Zahlenwürfel W4 (1–4)</option>
+            <option value="w10">Zahlenwürfel W10 (1–10)</option>
+            <option value="w12">Zahlenwürfel W12 (1–12)</option>
+            <option value="w20">Zahlenwürfel W20 (1–20)</option>
+            <option value="nochmal_color">Noch mal! Farbwürfel (5 Farben + Joker)</option>
+            <option value="nochmal_number">Noch mal! Zahlenwürfel (1–5 + Joker)</option>
+            <option value="color_6">Standard Farbwürfel (6 Farben)</option>
+            <option value="custom">Eigene Seitenzahl...</option>
+          </select>
+        </div>
+        <div id="colorSelectWrapper">
+          <label for="diceColor">Gehäusefarbe</label>
+          <select id="diceColor">
+            <option value="white">Weiß</option>
+            <option value="red">Rot</option>
+            <option value="yellow">Gelb</option>
+            <option value="green">Grün</option>
+            <option value="blue">Blau</option>
+            <option value="orange">Orange</option>
+            <option value="purple">Lila</option>
+            <option value="pink">Pink</option>
+          </select>
+        </div>
+        <div>
+          <button type="button" class="btn-secondary" id="addDiceBtn">+ Hinzufügen</button>
+        </div>
+      </div>
+
+      <div class="custom-sides-wrapper" id="customWrapper">
+        <label for="customSides">Eigene Anzahl an Seiten (2 – 1000)</label>
+        <input type="number" id="customSides" value="6" min="2" max="1000" />
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0;" />
+
+      <div class="pool-header">
+        <span>Aktives Würfel-Set (<strong id="activeModeName" style="color: var(--text);">Noch mal!</strong>):</span>
+        <button type="button" id="clearPoolBtn" style="width:auto; padding:0.2rem 0.6rem; font-size:0.8rem;" class="btn-secondary">Leeren</button>
+      </div>
+      <div class="pool-list" id="poolList"></div>
+
+      <button type="button" class="btn-primary" id="rollBtn">🎲 Jetzt würfeln!</button>
+    </section>
+
+    <!-- Ergebnis -->
+    <section class="panel" id="resultPanel" style="display: none;">
+      <div class="result-header">
+        <span style="font-weight: 700;">Wurfergebnis</span>
+        <div class="stats-badges" id="statsBadges"></div>
+      </div>
+      <div class="dice-grid" id="diceGrid"></div>
+    </section>
+
+    <!-- Verlauf -->
+    <section class="panel" id="historyPanel" style="display: none;">
+      <div class="pool-header" style="margin-bottom: 0.5rem;">
+        <span>Letzte Würfe</span>
+        <button type="button" id="clearHistoryBtn" style="width:auto; padding:0.15rem 0.5rem; font-size:0.75rem;" class="btn-secondary">Verlauf löschen</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+  </div>
+
+  <script>
+    const COLOR_MAP = {
+      white:  { name: "Weiß",   hex: "#f8fafc", css: "die-white" },
+      red:    { name: "Rot",    hex: "#dc2626", css: "die-red" },
+      yellow: { name: "Gelb",   hex: "#eab308", css: "die-yellow" },
+      green:  { name: "Grün",   hex: "#16a34a", css: "die-green" },
+      blue:   { name: "Blau",   hex: "#2563eb", css: "die-blue" },
+      orange: { name: "Orange", hex: "#ea580c", css: "die-orange" },
+      purple: { name: "Lila",   hex: "#9333ea", css: "die-purple" },
+      pink:   { name: "Pink",   hex: "#db2777", css: "die-pink" },
+      joker:  { name: "Joker",  hex: "#ec4899", css: "die-joker" }
+    };
+
+    // Definition der Spiel-Presets
+    const PRESETS = {
+      nochmal: {
+        title: "Noch mal!",
+        dice: [
+          { count: 3, type: "nochmal_color", label: "Noch mal! Farbwürfel", color: "joker" },
+          { count: 3, type: "nochmal_number", label: "Noch mal! Zahlenwürfel", color: "white" }
+        ]
+      },
+      brillant: {
+        title: "Brillant",
+        dice: [
+          { count: 2, type: "w6", sides: 6, label: "Zahlenwürfel W6", color: "white" }
+        ]
+      },
+      qwixx: {
+        title: "Qwixx",
+        dice: [
+          { count: 2, type: "w6", sides: 6, label: "Weiß W6", color: "white", isQwixxWhite: true },
+          { count: 1, type: "w6", sides: 6, label: "Rot W6", color: "red" },
+          { count: 1, type: "w6", sides: 6, label: "Gelb W6", color: "yellow" },
+          { count: 1, type: "w6", sides: 6, label: "Grün W6", color: "green" },
+          { count: 1, type: "w6", sides: 6, label: "Blau W6", color: "blue" }
+        ]
+      },
+      qwixx_longo: {
+        title: "Qwixx Longo",
+        dice: [
+          { count: 2, type: "w8", sides: 8, label: "Weiß W8", color: "white", isQwixxWhite: true },
+          { count: 1, type: "w8", sides: 8, label: "Rot W8", color: "red" },
+          { count: 1, type: "w8", sides: 8, label: "Gelb W8", color: "yellow" },
+          { count: 1, type: "w8", sides: 8, label: "Grün W8", color: "green" },
+          { count: 1, type: "w8", sides: 8, label: "Blau W8", color: "blue" }
+        ]
+      }
+    };
+
+    let dicePool = [];
+    let currentPresetKey = "nochmal";
+
+    // DOM Elemente
+    const presetBtns = document.querySelectorAll(".preset-btn");
+    const diceCountInput = document.getElementById("diceCount");
+    const diceTypeSelect = document.getElementById("diceType");
+    const diceColorSelect = document.getElementById("diceColor");
+    const colorSelectWrapper = document.getElementById("colorSelectWrapper");
+    const customWrapper = document.getElementById("customWrapper");
+    const customSidesInput = document.getElementById("customSides");
+    const addDiceBtn = document.getElementById("addDiceBtn");
+    const clearPoolBtn = document.getElementById("clearPoolBtn");
+    const poolList = document.getElementById("poolList");
+    const activeModeName = document.getElementById("activeModeName");
+    const rollBtn = document.getElementById("rollBtn");
+    const resultPanel = document.getElementById("resultPanel");
+    const statsBadges = document.getElementById("statsBadges");
+    const diceGrid = document.getElementById("diceGrid");
+    const historyPanel = document.getElementById("historyPanel");
+    const historyList = document.getElementById("historyList");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+    // Preset laden
+    function loadPreset(key) {
+      const preset = PRESETS[key];
+      if (!preset) return;
+      currentPresetKey = key;
+      activeModeName.textContent = preset.title;
+      dicePool = JSON.parse(JSON.stringify(preset.dice));
+
+      presetBtns.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.preset === key);
+      });
+
+      renderPool();
+      rollDice();
+    }
+
+    presetBtns.forEach(btn => {
+      btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
+    });
+
+    // UI-Steuerung im freien Baukasten
+    diceTypeSelect.addEventListener("change", () => {
+      const val = diceTypeSelect.value;
+      customWrapper.classList.toggle("visible", val === "custom");
+      const isSpecialColorDie = ["nochmal_color", "color_6"].includes(val);
+      colorSelectWrapper.style.opacity = isSpecialColorDie ? "0.4" : "1";
+      diceColorSelect.disabled = isSpecialColorDie;
+    });
+
+    // Würfel zum Set hinzufügen
+    addDiceBtn.addEventListener("click", () => {
+      const count = Math.max(1, Math.min(30, parseInt(diceCountInput.value) || 1));
+      const type = diceTypeSelect.value;
+      const color = diceColorSelect.value;
+
+      currentPresetKey = "custom";
+      activeModeName.textContent = "Eigenes Set";
+      presetBtns.forEach(btn => btn.classList.remove("active"));
+
+      let newGroup = { count, type, color };
+
+      if (type === "nochmal_color") {
+        newGroup.label = "Noch mal! Farbwürfel";
+        newGroup.color = "joker";
+      } else if (type === "nochmal_number") {
+        newGroup.label = "Noch mal! Zahlenwürfel";
+      } else if (type === "color_6") {
+        newGroup.label = "Farbwürfel (6 Farben)";
+        newGroup.color = "joker";
+      } else if (type === "custom") {
+        const sides = Math.max(2, Math.min(1000, parseInt(customSidesInput.value) || 6));
+        newGroup.sides = sides;
+        newGroup.label = `${COLOR_MAP[color].name} W${sides}`;
+      } else {
+        const sides = parseInt(type.replace("w", ""));
+        newGroup.sides = sides;
+        newGroup.label = `${COLOR_MAP[color].name} W${sides}`;
+        if (color === "white" && (sides === 6 || sides === 8)) {
+          newGroup.isQwixxWhite = true;
+        }
+      }
+
+      const existing = dicePool.find(g => g.type === newGroup.type && g.sides === newGroup.sides && g.color === newGroup.color);
+      if (existing) {
+        existing.count = Math.min(30, existing.count + count);
+      } else {
+        dicePool.push(newGroup);
+      }
+
+      renderPool();
+    });
+
+    clearPoolBtn.addEventListener("click", () => {
+      dicePool = [];
+      currentPresetKey = "custom";
+      activeModeName.textContent = "Leer";
+      presetBtns.forEach(btn => btn.classList.remove("active"));
+      renderPool();
+    });
+
+    function renderPool() {
+      poolList.innerHTML = "";
+      if (dicePool.length === 0) {
+        poolList.innerHTML = '<span style="color: var(--muted); font-size: 0.85rem;">Keine Würfel ausgewählt. Wähle oben ein Spiel oder füge Würfel hinzu.</span>';
+        return;
+      }
+
+      dicePool.forEach((group, index) => {
+        const tag = document.createElement("div");
+        tag.className = "pool-tag";
+        const dotColor = COLOR_MAP[group.color]?.hex || "#fff";
+        tag.innerHTML = `
+          <span class="color-dot" style="background: ${dotColor};"></span>
+          <span>${group.count}× ${group.label}</span>
+          <button type="button" title="Entfernen" onclick="removeGroup(${index})">&times;</button>
+        `;
+        poolList.appendChild(tag);
+      });
+    }
+
+    window.removeGroup = function(index) {
+      dicePool.splice(index, 1);
+      renderPool();
+    };
+
+    // Einzelergebnis eines Würfels berechnen
+    function rollSingleDie(group) {
+      // 1. Noch mal! Farbwürfel (Blau, Grün, Gelb, Rot, Orange, Joker)
+      if (group.type === "nochmal_color") {
+        const faces = [
+          { display: "★", sub: "Joker", css: "die-joker", historyText: "★Joker" },
+          { display: "●", sub: "Blau", css: "die-blue", historyText: "Blau" },
+          { display: "●", sub: "Grün", css: "die-green", historyText: "Grün" },
+          { display: "●", sub: "Gelb", css: "die-yellow", historyText: "Gelb" },
+          { display: "●", sub: "Rot", css: "die-red", historyText: "Rot" },
+          { display: "●", sub: "Orange", css: "die-orange", historyText: "Orange" }
+        ];
+        return faces[Math.floor(Math.random() * faces.length)];
+      }
+
+      // 2. Noch mal! Zahlenwürfel (1, 2, 3, 4, 5, Joker)
+      if (group.type === "nochmal_number") {
+        const faces = [
+          { display: "?", sub: "Joker", css: "die-joker", numeric: 0, historyText: "?Joker" },
+          { display: "1", sub: "Zahl", css: "die-white", numeric: 1, historyText: "1" },
+          { display: "2", sub: "Zahl", css: "die-white", numeric: 2, historyText: "2" },
+          { display: "3", sub: "Zahl", css: "die-white", numeric: 3, historyText: "3" },
+          { display: "4", sub: "Zahl", css: "die-white", numeric: 4, historyText: "4" },
+          { display: "5", sub: "Zahl", css: "die-white", numeric: 5, historyText: "5" }
+        ];
+        return faces[Math.floor(Math.random() * faces.length)];
+      }
+
+      // 3. Standard Farbwürfel (6 Farben)
+      if (group.type === "color_6") {
+        const faces = [
+          { display: "●", sub: "Rot", css: "die-red", historyText: "Rot" },
+          { display: "●", sub: "Gelb", css: "die-yellow", historyText: "Gelb" },
+          { display: "●", sub: "Grün", css: "die-green", historyText: "Grün" },
+          { display: "●", sub: "Blau", css: "die-blue", historyText: "Blau" },
+          { display: "●", sub: "Orange", css: "die-orange", historyText: "Orange" },
+          { display: "●", sub: "Lila", css: "die-purple", historyText: "Lila" }
+        ];
+        return faces[Math.floor(Math.random() * faces.length)];
+      }
+
+      // 4. Standard Zahlenwürfel mit Gehäusefarbe
+      const sides = group.sides || 6;
+      const val = Math.floor(Math.random() * sides) + 1;
+      const colorInfo = COLOR_MAP[group.color] || COLOR_MAP.white;
+      return {
+        display: String(val),
+        sub: `${colorInfo.name} W${sides}`,
+        css: colorInfo.css,
+        numeric: val,
+        isQwixxWhite: group.isQwixxWhite || false,
+        historyText: `${colorInfo.name[0]}:${val}`
+      };
+    }
+
+    // Gesamten Pool würfeln
+    function rollDice() {
+      if (dicePool.length === 0) {
+        addDiceBtn.click();
+      }
+
+      diceGrid.innerHTML = "";
+      let totalSum = 0;
+      let hasNumericDice = false;
+      let qwixxWhiteSum = 0;
+      let qwixxWhiteCount = 0;
+      const historyParts = [];
+
+      dicePool.forEach(group => {
+        for (let i = 0; i < group.count; i++) {
+          const result = rollSingleDie(group);
+
+          if (typeof result.numeric === "number") {
+            totalSum += result.numeric;
+            hasNumericDice = true;
+          }
+
+          if (result.isQwixxWhite) {
+            qwixxWhiteSum += result.numeric;
+            qwixxWhiteCount++;
+          }
+
+          historyParts.push(result.historyText);
+
+          const card = document.createElement("div");
+          card.className = `die-card ${result.css}`;
+          card.innerHTML = `
+            <span class="die-value">${result.display}</span>
+            <span class="die-label">${result.sub}</span>
+          `;
+          diceGrid.appendChild(card);
+        }
+      });
+
+      // Statistik-Badges aktualisieren
+      statsBadges.innerHTML = "";
+
+      if (qwixxWhiteCount >= 2) {
+        const qwixxBadge = document.createElement("div");
+        qwixxBadge.className = "stat-badge";
+        qwixxBadge.innerHTML = `Weiße Summe (alle): <strong>${qwixxWhiteSum}</strong>`;
+        statsBadges.appendChild(qwixxBadge);
+      }
+
+      if (hasNumericDice) {
+        const sumBadge = document.createElement("div");
+        sumBadge.className = "stat-badge";
+        sumBadge.innerHTML = `Gesamtsumme: <strong>${totalSum}</strong>`;
+        statsBadges.appendChild(sumBadge);
+      }
+
+      resultPanel.style.display = "block";
+
+      // Verlauf speichern
+      historyPanel.style.display = "block";
+      const item = document.createElement("div");
+      item.className = "history-item";
+      const rightSummary = qwixxWhiteCount >= 2
+        ? `Weiß: ${qwixxWhiteSum}`
+        : (hasNumericDice ? `Summe: ${totalSum}` : activeModeName.textContent);
+
+      item.innerHTML = `
+        <span>${historyParts.join(" · ")}</span>
+        <strong>${rightSummary}</strong>
+      `;
+      historyList.prepend(item);
+    }
+
+    rollBtn.addEventListener("click", rollDice);
+    clearHistoryBtn.addEventListener("click", () => {
+      historyList.innerHTML = "";
+      historyPanel.style.display = "none";
+    });
+
+    // Direkt mit "Noch mal!" starten
+    loadPreset("nochmal");
+  </script>
+</body>
+</html>
